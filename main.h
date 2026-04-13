@@ -1,0 +1,8 @@
+#ifndef MAIN_H
+#define MAIN_H
+#include "utils.h"
+#include "structs.h"
+#include "map.h"
+
+
+#endif
