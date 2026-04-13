@@ -41,21 +41,41 @@ int main(int argc, char *argv[]) {
     symbols->goal = 'G';
     symbols->border = '*';
 
+    IntValues *intValues = (IntValues*)malloc(sizeof(IntValues));
+    intValues->empty = 0;
+    intValues->wall = 1;
+    intValues->player = 2;
+    intValues->goal = 3;
+    intValues->snake = 4;
+    intValues->wolf = 5;
+
     copyFile(argv[1], "state.txt");
 
     readGameData("map.txt", gameData);
 
     int **map = createMap("state.txt", gameData);
 
-    clearScreen();
-    moveCursorToTop();
-    printf("Rows: %d, Cols: %d, GameState: %d, PlayerX: %d, PlayerY: %d\n", gameData->rows, gameData->cols, gameData->gameState, gameData->playerX, gameData->playerY); //REMOVE THIS LATER
-    printMap(map, gameData, symbols);
-    printInstructions();
+    while (1) {
+        clearScreen();
+        moveCursorToTop();
+        printf("Rows: %d, Cols: %d, GameState: %d, PlayerX: %d, PlayerY: %d\n", gameData->rows, gameData->cols, gameData->gameState, gameData->playerX, gameData->playerY); //REMOVE THIS LATER
+        printMap(map, gameData, symbols);
+        printInstructions();
+        char input = readInput();
+        int validMove = checkInput(input, gameData, map);
+        if (validMove) {
+            updateCells(map, gameData->playerX, gameData->playerY, gameData->newPlayerX, gameData->newPlayerY, intValues->player);
+            gameData->playerX = gameData->newPlayerX;
+            gameData->playerY = gameData->newPlayerY;
+        }
+    }
+    
+
 
     freeMap(map, gameData);
     free(gameData);
     free(symbols);
+    free(intValues);
 
     return 0;
 }

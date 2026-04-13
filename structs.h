@@ -8,6 +8,8 @@ typedef struct GameData {
 
     int playerX;
     int playerY;
+    int newPlayerX;
+    int newPlayerY;
 } GameData;
 
 typedef struct Symbols {
@@ -19,5 +21,14 @@ typedef struct Symbols {
     char goal;
     char border;
 } Symbols;
+
+typedef struct IntValues {
+    int empty;
+    int wall;
+    int player;
+    int goal;
+    int snake;
+    int wolf;
+} IntValues;
 
 #endif

@@ -108,3 +108,8 @@ void printMap(int **map, GameData *gameData, Symbols *symbols) {
     }
     write(1, "\n", 1);
 }
+
+void updateCells(int **map, int oldX, int oldY, int newX, int newY, int replacement) {
+    map[oldY][oldX] = 0;
+    map[newY][newX] = replacement;
+}

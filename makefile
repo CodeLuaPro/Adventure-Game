@@ -4,7 +4,7 @@ CFLAGS = -g -Wall
 LFLAGS = -lm -s
 RM = /bin/rm -f
 
-OBJ = main.o utils.o map.o
+OBJ = main.o utils.o map.o input.o
 EXEC = escape
 
 $(EXEC): $(OBJ)
@@ -15,7 +15,7 @@ $(EXEC): $(OBJ)
 	$(CC) $(CFLAGS) -c $<
 
 # define the list of source files
-SRCS = main.c utils.c map.c
+SRCS = main.c utils.c map.c input.c
 
 # build dependency list
 depend:

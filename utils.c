@@ -176,3 +176,5 @@ void enableBuffer()
     mode.c_lflag |= (ECHO | ICANON);
     tcsetattr(0, TCSANOW, &mode);
 }
+
+

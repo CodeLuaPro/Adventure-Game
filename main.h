@@ -3,6 +3,7 @@
 #include "utils.h"
 #include "structs.h"
 #include "map.h"
+#include "input.h"
 
 
 #endif
