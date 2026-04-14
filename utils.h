@@ -12,6 +12,8 @@ void moveCursorToTop();
 void printInstructions();
 void disableBuffer();
 void enableBuffer();
-
+void initRandom();
+int randomUCP(int low, int high);
+int checkLossSnake(GameData *gameData, int **map);
 
 #endif

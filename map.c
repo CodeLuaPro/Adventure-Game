@@ -38,6 +38,10 @@ int **createMap(char *filename, GameData *gameData) {
                     gameData->goalY = curRow;
                     gameData->goalX = curCol;
                     break;
+                case 4:
+                    gameData->snakeY = curRow;
+                    gameData->snakeX = curCol;
+                    break;
                 default:
                     break;
             }

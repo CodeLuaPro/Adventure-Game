@@ -10,6 +10,8 @@ int main(int argc, char *argv[]) {
     int mapFd;
     int stateFd;
 
+    initRandom();
+
     if (argc != 2) {
         write(2, "Usage: ./escape <map_file>\n", 28);
         
@@ -73,6 +75,18 @@ int main(int argc, char *argv[]) {
                 gameData->playerX = gameData->newPlayerX;
                 gameData->playerY = gameData->newPlayerY;
             }
+            int snakeMove = moveSnake(gameData, map, intValues);
+            if (snakeMove) {
+                updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
+                gameData->snakeX = gameData->newSnakeX;
+                gameData->snakeY = gameData->newSnakeY;
+            }
+            if (checkLossSnake(gameData, map)) {
+                gameData->gameState = 2;
+                updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
+                gameData->snakeX = gameData->newSnakeX;
+                gameData->snakeY = gameData->newSnakeY;
+            } 
         }
         else if (gameData->gameState == 1) {
             write(1, "\nYou have reached the goal.\n", 29);
