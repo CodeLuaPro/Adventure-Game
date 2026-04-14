@@ -196,17 +196,3 @@ int randomUCP(int low, int high)
     return number;
 }
 
-int checkLossSnake(GameData *gameData, int **map) {
-    int loss = 0;
-    /*calculate the distance between the player and the snake*/
-    int xDiff = gameData->playerX - gameData->snakeX;
-    int yDiff = gameData->playerY - gameData->snakeY;
-
-    /*if the difference is less than 2 tiles, eat the player*/
-    if (xDiff > -2 && xDiff < 2 && yDiff > -2 && yDiff < 2) {
-        gameData->newSnakeX = gameData->playerX;
-        gameData->newSnakeY = gameData->playerY;
-        loss = 1;
-    }
-    return loss;
-}

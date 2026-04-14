@@ -75,18 +75,41 @@ int main(int argc, char *argv[]) {
                 gameData->playerX = gameData->newPlayerX;
                 gameData->playerY = gameData->newPlayerY;
             }
+
             int snakeMove = moveSnake(gameData, map, intValues);
+            int wolfMove = moveWolf(gameData, map, intValues);
+
             if (snakeMove) {
                 updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
                 gameData->snakeX = gameData->newSnakeX;
                 gameData->snakeY = gameData->newSnakeY;
             }
+            if (wolfMove) {
+                updateCells(map, gameData->wolfX, gameData->wolfY, gameData->newWolfX, gameData->newWolfY, intValues->wolf);
+                gameData->wolfX = gameData->newWolfX;
+                gameData->wolfY = gameData->newWolfY;
+            }
+            
             if (checkLossSnake(gameData, map)) {
                 gameData->gameState = 2;
                 updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
                 gameData->snakeX = gameData->newSnakeX;
                 gameData->snakeY = gameData->newSnakeY;
-            } 
+                clearScreen();
+                moveCursorToTop();
+                printMap(map, gameData, symbols);
+                printInstructions();
+            } else if (checkLossWolf(gameData, map)) {
+                gameData->gameState = 2;
+                updateCells(map, gameData->wolfX, gameData->wolfY, gameData->newWolfX, gameData->newWolfY, intValues->wolf);
+                gameData->wolfX = gameData->newWolfX;
+                gameData->wolfY = gameData->newWolfY;
+                clearScreen();
+                moveCursorToTop();
+                printMap(map, gameData, symbols);
+                printInstructions();
+            }
+
         }
         else if (gameData->gameState == 1) {
             write(1, "\nYou have reached the goal.\n", 29);
@@ -96,8 +119,6 @@ int main(int argc, char *argv[]) {
         }
         
     }
-    
-
 
     freeMap(map, gameData);
     free(gameData);

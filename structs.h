@@ -18,6 +18,11 @@ typedef struct GameData {
     int snakeY;
     int newSnakeX;
     int newSnakeY;
+
+    int wolfX;
+    int wolfY;
+    int newWolfX;
+    int newWolfY;
 } GameData;
 
 typedef struct Symbols {
