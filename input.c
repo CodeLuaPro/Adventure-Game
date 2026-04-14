@@ -15,6 +15,7 @@ int checkInput(char input, GameData *gameData, int **map) {
     int result = 0;
     switch (input) {
         case 'w':
+        // move up
             newY--;
             break;
         case 's':

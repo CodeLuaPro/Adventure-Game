@@ -55,19 +55,32 @@ int main(int argc, char *argv[]) {
 
     int **map = createMap("state.txt", gameData);
 
-    while (1) {
+    while (gameData->gameState == 0) {
         clearScreen();
         moveCursorToTop();
+        //REMOVE THIS LATER
         printf("Rows: %d, Cols: %d, GameState: %d, PlayerX: %d, PlayerY: %d\n", gameData->rows, gameData->cols, gameData->gameState, gameData->playerX, gameData->playerY); //REMOVE THIS LATER
         printMap(map, gameData, symbols);
         printInstructions();
-        char input = readInput();
-        int validMove = checkInput(input, gameData, map);
-        if (validMove) {
-            updateCells(map, gameData->playerX, gameData->playerY, gameData->newPlayerX, gameData->newPlayerY, intValues->player);
-            gameData->playerX = gameData->newPlayerX;
-            gameData->playerY = gameData->newPlayerY;
+        if (gameData->playerX == gameData->goalX && gameData->playerY == gameData->goalY) {
+            gameData->gameState = 1;
         }
+        if (gameData->gameState == 0) {
+            char input = readInput();
+            int validMove = checkInput(input, gameData, map);
+            if (validMove) {
+                updateCells(map, gameData->playerX, gameData->playerY, gameData->newPlayerX, gameData->newPlayerY, intValues->player);
+                gameData->playerX = gameData->newPlayerX;
+                gameData->playerY = gameData->newPlayerY;
+            }
+        }
+        else if (gameData->gameState == 1) {
+            write(1, "\nYou have reached the goal.\n", 29);
+        }
+        else if (gameData->gameState == 2) {
+            write(1, "\nYou died.\n", 12);
+        }
+        
     }
     
 

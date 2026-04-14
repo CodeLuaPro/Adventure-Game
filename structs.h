@@ -10,6 +10,9 @@ typedef struct GameData {
     int playerY;
     int newPlayerX;
     int newPlayerY;
+
+    int goalX;
+    int goalY;
 } GameData;
 
 typedef struct Symbols {
