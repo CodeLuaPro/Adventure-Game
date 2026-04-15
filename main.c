@@ -13,6 +13,9 @@ int main(int argc, char *argv[]) {
     int mapFd;
     int stateFd;
 
+    int wolfWin = 0;
+    int snakeWin = 0;
+
     initRandom();
 
     if (argc != 2) {
@@ -69,7 +72,6 @@ int main(int argc, char *argv[]) {
     
     if (wolfPID == 0) {
         freeMap(map, gameData);
-        free(map);
         free(gameData);
         free(symbols);
         free(intValues);
@@ -77,7 +79,7 @@ int main(int argc, char *argv[]) {
     }
 
     if (snakePID == 0 || wolfPID == 0) {
-            newSleep(1);
+        newSleep(1);
     }
 
     while (gameData->gameState == 0) {
@@ -92,6 +94,7 @@ int main(int argc, char *argv[]) {
         //parent process (player)
         if (snakePID > 0 && wolfPID > 0) {
             stateFd = open("state.txt", O_RDWR);
+
             char input = readInput();
             // lock state file & read game state from file
             flock(stateFd, LOCK_EX);
@@ -128,15 +131,15 @@ int main(int argc, char *argv[]) {
                 readArray(stateFd, map, gameData);
                 // move snake
                 int snakeMove = 0;
-                int playerLoss = checkLossSnake(gameData, map);
-                if (playerLoss == 0) {
+                snakeWin = checkLossSnake(gameData, map);
+                if (snakeWin == 0) {
                     snakeMove = moveSnake(gameData, map, intValues);
                 }
                 else {
                     gameData->gameState = 2;
                 }
 
-                if (snakeMove || playerLoss) {
+                if (snakeMove || snakeWin) {
                     updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
                     gameData->snakeX = gameData->newSnakeX;
                     gameData->snakeY = gameData->newSnakeY;
@@ -202,7 +205,16 @@ int main(int argc, char *argv[]) {
             printf("Rows: %d, Cols: %d, GameState: %d, PlayerX: %d, PlayerY: %d\n", gameData->rows, gameData->cols, gameData->gameState, gameData->playerX, gameData->playerY); //REMOVE THIS LATER
             printMap(map, gameData, symbols);
             printInstructions();
-            write(1, "\nYou died.\n", 12);
+            if (wolfWin) {
+                write(1, "\nThe wolf bit the player.\n", 27);
+            }
+            else if (snakeWin) {
+                write(1, "\nThe snake bit the player.\n", 28);
+            }
+            else {
+                write(1, "\nYou died.\n", 12);
+            }
+            write(1, "Press any key to quit.\n", 24);
         }
         
     }
