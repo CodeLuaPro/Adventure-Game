@@ -16,7 +16,7 @@ void copyFile(const char *src, const char *dest) {
         return;
     }
 
-    int destFd = open(dest, O_RDWR, 0666);
+    int destFd = open(dest, O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (destFd == -1) {
         write(2, "Error: Could not create destination file\n", 42);
         close(srcFd);
@@ -196,3 +196,91 @@ int randomUCP(int low, int high)
     return number;
 }
 
+void lseek_to_line(int fd, int line) {
+    lseek(fd, 0, SEEK_SET);
+    char c;
+    int currentLine = 0;
+    while (currentLine < line && read(fd, &c, 1) > 0) {
+        if (c == '\n') {
+            currentLine++;
+        }
+    }
+}
+
+int readGameState(int fd) {
+    lseek_to_line(fd, 0);
+    char c;
+    int result = 0;
+    while (read(fd, &c, 1) > 0 && c != '\n') {
+        result = result * 10 + charToInt(c);
+    }
+    return result;
+}
+
+void readArray(int fd, int **map, GameData *gameData) {
+    lseek_to_line(fd, 2);
+    char c;
+    int curRow = 0;
+    int curCol = 0;
+
+    while (read(fd, &c, 1) > 0) {
+        if (c == '\n') {
+            curRow++;
+            curCol = 0;
+        } else if (c != ' ') {
+            int num = charToInt(c);
+            map[curRow][curCol] = num;
+            switch (num) {
+                case 2:
+                    gameData->playerY = curRow;
+                    gameData->playerX = curCol;
+                    break;
+                case 3:
+                    gameData->goalY = curRow;
+                    gameData->goalX = curCol;
+                    break;
+                case 4:
+                    gameData->snakeY = curRow;
+                    gameData->snakeX = curCol;
+                    break;
+                case 5:
+                    gameData->wolfY = curRow;
+                    gameData->wolfX = curCol;
+                    break;
+                default:
+                    break;
+            }
+            curCol++;
+        }
+    }
+}
+
+void writeArray(int fd, int **map, GameData *gameData) {
+    lseek_to_line(fd, 2);
+    for (int i = 0; i < gameData->rows; i++) {
+        for (int j = 0; j < gameData->cols; j++) {
+            char c = map[i][j] + '0';
+            write(fd, &c, 1);
+            if (j < gameData->cols - 1) {
+                write(fd, " ", 1);
+            }
+        }
+        if (i < gameData->rows - 1) {
+            write(fd, "\n", 1);
+        }
+    }
+}
+
+void writeGameState(int fd, int gameState) {
+    lseek_to_line(fd, 0);
+    char c = gameState + '0';
+    write(fd, &c, 1);
+}
+
+void newSleep(float sec)
+{
+	struct timespec ts;
+	ts.tv_sec = (int) sec;
+	ts.tv_nsec = (sec - ((int) sec)) * 1000000000;
+	nanosleep(&ts,NULL);
+}

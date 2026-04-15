@@ -1,6 +1,9 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/wait.h>
 #include "main.h"
 
 #include <stdio.h> //REMOVE THIS LATER
@@ -24,7 +27,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    if ((mapFd = open("map.txt", O_RDONLY)) == -1) {
+    if ((mapFd = open(argv[1], O_RDONLY)) == -1) {
         write(2, "Error: Could not open map file\n", 32);
         close(mapFd);
         return 1;
@@ -53,22 +56,49 @@ int main(int argc, char *argv[]) {
 
     copyFile(argv[1], "state.txt");
 
-    readGameData("map.txt", gameData);
+    readGameData(argv[1], gameData);
 
-    int **map = createMap("state.txt", gameData);
+    int **map = createMap(argv[1], gameData);
+
+    int snakePID = fork();
+    int wolfPID = -1;
+    
+    if (snakePID > 0) {
+        wolfPID = fork();
+    }
+    
+    if (wolfPID == 0) {
+        freeMap(map, gameData);
+        free(map);
+        free(gameData);
+        free(symbols);
+        free(intValues);
+        _exit(0);
+    }
+
+    if (snakePID == 0 || wolfPID == 0) {
+            newSleep(1);
+    }
 
     while (gameData->gameState == 0) {
+        
         clearScreen();
         moveCursorToTop();
         //REMOVE THIS LATER
         printf("Rows: %d, Cols: %d, GameState: %d, PlayerX: %d, PlayerY: %d\n", gameData->rows, gameData->cols, gameData->gameState, gameData->playerX, gameData->playerY); //REMOVE THIS LATER
         printMap(map, gameData, symbols);
         printInstructions();
-        if (gameData->playerX == gameData->goalX && gameData->playerY == gameData->goalY) {
-            gameData->gameState = 1;
-        }
-        if (gameData->gameState == 0) {
+        
+        //parent process (player)
+        if (snakePID > 0 && wolfPID > 0) {
+            stateFd = open("state.txt", O_RDWR);
             char input = readInput();
+            // lock state file & read game state from file
+            flock(stateFd, LOCK_EX);
+            gameData->gameState = readGameState(stateFd);
+            readArray(stateFd, map, gameData);
+
+            
             int validMove = checkInput(input, gameData, map);
             if (validMove) {
                 updateCells(map, gameData->playerX, gameData->playerY, gameData->newPlayerX, gameData->newPlayerY, intValues->player);
@@ -76,50 +106,112 @@ int main(int argc, char *argv[]) {
                 gameData->playerY = gameData->newPlayerY;
             }
 
-            int snakeMove = moveSnake(gameData, map, intValues);
-            int wolfMove = moveWolf(gameData, map, intValues);
+            if (gameData->playerX == gameData->goalX && gameData->playerY == gameData->goalY) {
+                gameData->gameState = 1;
+            }
 
-            if (snakeMove) {
-                updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
-                gameData->snakeX = gameData->newSnakeX;
-                gameData->snakeY = gameData->newSnakeY;
-            }
-            if (wolfMove) {
-                updateCells(map, gameData->wolfX, gameData->wolfY, gameData->newWolfX, gameData->newWolfY, intValues->wolf);
-                gameData->wolfX = gameData->newWolfX;
-                gameData->wolfY = gameData->newWolfY;
-            }
+            // write new data to state file & unlock file
+            writeArray(stateFd, map, gameData);
+            writeGameState(stateFd, gameData->gameState);
+            flock(stateFd, LOCK_UN);
+            close(stateFd);
             
-            if (checkLossSnake(gameData, map)) {
-                gameData->gameState = 2;
-                updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
-                gameData->snakeX = gameData->newSnakeX;
-                gameData->snakeY = gameData->newSnakeY;
-                clearScreen();
-                moveCursorToTop();
-                printMap(map, gameData, symbols);
-                printInstructions();
-            } else if (checkLossWolf(gameData, map)) {
-                gameData->gameState = 2;
-                updateCells(map, gameData->wolfX, gameData->wolfY, gameData->newWolfX, gameData->newWolfY, intValues->wolf);
-                gameData->wolfX = gameData->newWolfX;
-                gameData->wolfY = gameData->newWolfY;
-                clearScreen();
-                moveCursorToTop();
-                printMap(map, gameData, symbols);
-                printInstructions();
+            
+        }
+
+        if (snakePID == 0) {
+            stateFd = open("state.txt", O_RDWR);
+            newSleep(2);
+            flock(stateFd, LOCK_EX);
+            gameData->gameState = readGameState(stateFd);
+            if (gameData->gameState == 0) {
+                readArray(stateFd, map, gameData);
+                // move snake
+                int snakeMove = 0;
+                int playerLoss = checkLossSnake(gameData, map);
+                if (playerLoss == 0) {
+                    snakeMove = moveSnake(gameData, map, intValues);
+                }
+                else {
+                    gameData->gameState = 2;
+                }
+
+                if (snakeMove || playerLoss) {
+                    updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
+                    gameData->snakeX = gameData->newSnakeX;
+                    gameData->snakeY = gameData->newSnakeY;
+                }
+                    
+
+                writeArray(stateFd, map, gameData);
+                writeGameState(stateFd, gameData->gameState);
             }
+            flock(stateFd, LOCK_UN);
+            close(stateFd);
 
         }
-        else if (gameData->gameState == 1) {
+        
+        // int snakeMove = moveSnake(gameData, map, intValues);
+        // int wolfMove = moveWolf(gameData, map, intValues);
+
+        // if (snakeMove) {
+        //     updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
+        //     gameData->snakeX = gameData->newSnakeX;
+        //     gameData->snakeY = gameData->newSnakeY;
+        // }
+        // if (wolfMove) {
+        //     updateCells(map, gameData->wolfX, gameData->wolfY, gameData->newWolfX, gameData->newWolfY, intValues->wolf);
+        //     gameData->wolfX = gameData->newWolfX;
+        //     gameData->wolfY = gameData->newWolfY;
+        // }
+
+        // if (checkLossSnake(gameData, map)) {
+        //     gameData->gameState = 2;
+        //     updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
+        //     gameData->snakeX = gameData->newSnakeX;
+        //     gameData->snakeY = gameData->newSnakeY;
+        //     clearScreen();
+        //     moveCursorToTop();
+        //     printMap(map, gameData, symbols);
+        //     printInstructions();
+        // } else if (checkLossWolf(gameData, map)) {
+        //     gameData->gameState = 2;
+        //     updateCells(map, gameData->wolfX, gameData->wolfY, gameData->newWolfX, gameData->newWolfY, intValues->wolf);
+        //     gameData->wolfX = gameData->newWolfX;
+        //     gameData->wolfY = gameData->newWolfY;
+        //     clearScreen();
+        //     moveCursorToTop();
+        //     printMap(map, gameData, symbols);
+        //     printInstructions();
+        // }
+
+        
+        if (gameData->gameState == 1) {
+            clearScreen();
+            moveCursorToTop();
+            //REMOVE THIS LATER
+            printf("Rows: %d, Cols: %d, GameState: %d, PlayerX: %d, PlayerY: %d\n", gameData->rows, gameData->cols, gameData->gameState, gameData->playerX, gameData->playerY); //REMOVE THIS LATER
+            printMap(map, gameData, symbols);
+            printInstructions();
             write(1, "\nYou have reached the goal.\n", 29);
         }
         else if (gameData->gameState == 2) {
+            clearScreen();
+            moveCursorToTop();
+            //REMOVE THIS LATER
+            printf("Rows: %d, Cols: %d, GameState: %d, PlayerX: %d, PlayerY: %d\n", gameData->rows, gameData->cols, gameData->gameState, gameData->playerX, gameData->playerY); //REMOVE THIS LATER
+            printMap(map, gameData, symbols);
+            printInstructions();
             write(1, "\nYou died.\n", 12);
         }
         
     }
 
+    int status;
+
+    while (wait(&status) > 0);
+
+    close(stateFd);
     freeMap(map, gameData);
     free(gameData);
     free(symbols);
