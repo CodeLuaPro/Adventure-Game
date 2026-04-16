@@ -22,7 +22,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    if ((stateFd = open("state.txt", O_RDONLY)) == -1) {
+    if ((stateFd = open("state.txt", O_RDONLY | O_CREAT, 0644)) == -1) {
         write(2, "Error: Could not open state file\n", 34);
         close(stateFd);
         return 1;
@@ -68,12 +68,28 @@ int main(int argc, char *argv[]) {
 
 
     int snakePID = fork();
-    int wolfPID = -1;
-    
-    if (snakePID > 0) {
+    int wolfPID;
+
+    if (snakePID < 0) {
+        write(2, "Snake process could not be created\n", 36);
+        freeMap(map, gameData);
+        free(gameData);
+        free(symbols);
+        free(intValues);
+        return 1;
+    }
+    else if (snakePID > 0) {
         wolfPID = fork();
     }
 
+    if (wolfPID < 0) { 
+        write(2, "Wolf process could not be created\n", 35);
+        freeMap(map, gameData);
+        free(gameData);
+        free(symbols);
+        free(intValues);
+        return 1;
+    }
 
     while (gameData->gameState == 0) {
         
@@ -186,9 +202,6 @@ int main(int argc, char *argv[]) {
             close(stateFd);
 
         }
-
-        
-        
     }
 
     stateFd = open("state.txt", O_RDONLY);
