@@ -68,7 +68,7 @@ int main(int argc, char *argv[]) {
 
 
     int snakePID = fork();
-    int wolfPID;
+    int wolfPID = -2;
 
     if (snakePID < 0) {
         write(2, "Snake process could not be created\n", 36);
@@ -82,7 +82,7 @@ int main(int argc, char *argv[]) {
         wolfPID = fork();
     }
 
-    if (wolfPID < 0) { 
+    if (wolfPID == -1) { 
         write(2, "Wolf process could not be created\n", 35);
         freeMap(map, gameData);
         free(gameData);
@@ -217,20 +217,27 @@ int main(int argc, char *argv[]) {
         write(1, "\nYou have reached the goal.\n", 29);
     }
     else if (gameData->gameState == 2) {
-        clearScreen();
-        moveCursorToTop();
-        printMap(map, gameData, symbols);
-        printInstructions();
-        if (wolfWin) {
+        
+        if (wolfWin && gameData->newWolfX == gameData->playerX && gameData->newWolfY == gameData->playerY) {
+            clearScreen();
+            moveCursorToTop();
+            printMap(map, gameData, symbols);
+            printInstructions();
             write(1, "\nThe wolf bit the player.\n", 27);
+            write(1, "Press any key to quit.\n", 24);
         }
-        else if (snakeWin) {
+        else if (snakeWin && gameData->newSnakeX == gameData->playerX && gameData->newSnakeY == gameData->playerY) {
+            clearScreen();
+            moveCursorToTop();
+            printMap(map, gameData, symbols);
+            printInstructions();
             write(1, "\nThe snake bit the player.\n", 28);
+            write(1, "Press any key to quit.\n", 24);
         }
-        else {
-            write(1, "\nYou died.\n", 12);
-        }
-        write(1, "Press any key to quit.\n", 24);
+        // else {
+        //     write(1, "\nYou died.\n", 12);
+        // }
+        
     }
 
     int status;
