@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+// read the map from the file and create a 2d array. Set entity positions in GameData as well
 int **createMap(char *filename, GameData *gameData) {
     int **map = (int**)malloc(gameData->rows * sizeof(int*));
     for (int i = 0; i < gameData->rows; i++) {
@@ -19,14 +20,17 @@ int **createMap(char *filename, GameData *gameData) {
     int curCol = 0;
     char c;
 
+    // skip first 2 lines of file
     while (read(fd, &c, 1) > 0 && c != '\n');
     while (read(fd, &c, 1) > 0 && c != '\n');
 
+    //read until the end of file
     while (read(fd, &c, 1) > 0) {
+        // if \n is encountered, move to next row and reset column
         if (c == '\n') {
             curRow++;
             curCol = 0;
-        } else if (c != ' ') {
+        } else if (c != ' ') { // skip all spaces
             int num = charToInt(c);
             map[curRow][curCol] = num;
             switch (num) {
@@ -57,6 +61,7 @@ int **createMap(char *filename, GameData *gameData) {
     return map;
 }
 
+// frees the memory allocated for the map
 void freeMap(int **map, GameData *gameData) {
     for (int i = 0; i < gameData->rows; i++) {
         free(map[i]);
@@ -64,8 +69,10 @@ void freeMap(int **map, GameData *gameData) {
     free(map);
 }
 
+// prints the map using pre-defined symbols for each entity
 void printMap(int **map, GameData *gameData, Symbols *symbols) {
 
+    //write top border
     for (int i = 0; i < gameData->cols+2; i++) {
         write(1, (char*)&symbols->border, 1);
     }
@@ -73,7 +80,7 @@ void printMap(int **map, GameData *gameData, Symbols *symbols) {
 
     for (int i = 0; i < gameData->rows; i++) {
 
-        for (int j = 0; j < gameData->cols+2; j++) {
+        for (int j = 0; j < gameData->cols+2; j++) { //cols + 2 for borders on each side
             if (j == 0) {
                 write(1, (char*)&symbols->border, 1);
             } else if (j == gameData->cols+1) {
@@ -121,6 +128,7 @@ void printMap(int **map, GameData *gameData, Symbols *symbols) {
     write(1, "\n", 1);
 }
 
+// swap the values of two cells in the map. Used for moving entities around the map
 void updateCells(int **map, int oldX, int oldY, int newX, int newY, int replacement) {
     map[oldY][oldX] = 0;
     map[newY][newX] = replacement;

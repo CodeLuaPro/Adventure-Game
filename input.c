@@ -9,6 +9,7 @@ char readInput() {
     return c;
 }
 
+// determine the player's move based on the input
 int checkInput(char input, GameData *gameData, int **map) {
     int newX = gameData->playerX;
     int newY = gameData->playerY;
@@ -34,6 +35,7 @@ int checkInput(char input, GameData *gameData, int **map) {
             break;
     }
 
+    // check that the new position is within bounds and not a wall, if valid update new player position
     if (newX >= 0 && newY >= 0 && newX < gameData->cols && newY < gameData->rows && (map[newY][newX] == 0 || map[newY][newX] == 3)) { // it is valid
         gameData->newPlayerX = newX;
         gameData->newPlayerY = newY;

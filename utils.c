@@ -5,10 +5,12 @@
 #include <stdlib.h>
 #include "utils.h"
 
+//converts a character to an integer
 int charToInt(char c) {
     return c - '0';
 }
 
+// used to copy the map file to the state file
 void copyFile(const char *src, const char *dest) {
     int srcFd = open(src, O_RDONLY);
     if (srcFd == -1) {
@@ -33,6 +35,7 @@ void copyFile(const char *src, const char *dest) {
     close(destFd);
 }
 
+// reads the game data (rows, cols, game state) from the state file and stores it in the GameData struct
 void readGameData(const char *filename, GameData *gameData) {
     int fd = open(filename, O_RDONLY);
     if (fd == -1) {
@@ -196,6 +199,7 @@ int randomUCP(int low, int high)
     return number;
 }
 
+// skips lines in a file
 void lseek_to_line(int fd, int line) {
     lseek(fd, 0, SEEK_SET);
     char c;
@@ -207,6 +211,7 @@ void lseek_to_line(int fd, int line) {
     }
 }
 
+// read the game state from the state file
 int readGameState(int fd) {
     lseek_to_line(fd, 0);
     char c;
@@ -217,6 +222,7 @@ int readGameState(int fd) {
     return result;
 }
 
+//read the array from the state file and update the map & entity positions
 void readArray(int fd, int **map, GameData *gameData) {
     lseek_to_line(fd, 2);
     char c;
@@ -255,11 +261,12 @@ void readArray(int fd, int **map, GameData *gameData) {
     }
 }
 
+// write the map array to the state file
 void writeArray(int fd, int **map, GameData *gameData) {
     lseek_to_line(fd, 2);
     for (int i = 0; i < gameData->rows; i++) {
         for (int j = 0; j < gameData->cols; j++) {
-            char c = map[i][j] + '0';
+            char c = map[i][j] + '0'; // convert int to char
             write(fd, &c, 1);
             if (j < gameData->cols - 1) {
                 write(fd, " ", 1);
@@ -271,9 +278,10 @@ void writeArray(int fd, int **map, GameData *gameData) {
     }
 }
 
+// write game state to the state file
 void writeGameState(int fd, int gameState) {
     lseek_to_line(fd, 0);
-    char c = gameState + '0';
+    char c = gameState + '0'; // convert int to char
     write(fd, &c, 1);
 }
 

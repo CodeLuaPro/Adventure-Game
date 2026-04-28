@@ -22,12 +22,14 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    // error checking for state file
     if ((stateFd = open("state.txt", O_RDONLY | O_CREAT, 0644)) == -1) {
         write(2, "Error: Could not open state file\n", 34);
         close(stateFd);
         return 1;
     }
 
+    //error checking for map file
     if ((mapFd = open(argv[1], O_RDONLY)) == -1) {
         write(2, "Error: Could not open map file\n", 32);
         close(mapFd);
@@ -37,6 +39,7 @@ int main(int argc, char *argv[]) {
     close(stateFd);
     close(mapFd);
 
+    // initialize game data, symbols, and int values
     GameData *gameData = (GameData*)malloc(sizeof(GameData));
     Symbols *symbols = (Symbols*)malloc(sizeof(Symbols));
     symbols->player = 'P';
@@ -55,10 +58,13 @@ int main(int argc, char *argv[]) {
     intValues->snake = 4;
     intValues->wolf = 5;
 
+    // copy map file to state file
     copyFile(argv[1], "state.txt");
 
+    //read state, rows and columns from map file and store in GameData struct
     readGameData(argv[1], gameData);
 
+    //read in the map from the map file and store in 2D array
     int **map = createMap(argv[1], gameData);
 
     clearScreen();
@@ -91,6 +97,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    // main game loop
     while (gameData->gameState == 0) {
         
         //parent process (player)
@@ -103,8 +110,10 @@ int main(int argc, char *argv[]) {
             gameData->gameState = readGameState(stateFd);
 
             if (gameData->gameState == 0) {
+                // get the most up to date map from the state file
                 readArray(stateFd, map, gameData);
 
+                // check if input is valid and update player position
                 int validMove = checkInput(input, gameData, map);
                 if (validMove) {
                     updateCells(map, gameData->playerX, gameData->playerY, gameData->newPlayerX, gameData->newPlayerY, intValues->player);
@@ -112,6 +121,7 @@ int main(int argc, char *argv[]) {
                     gameData->playerY = gameData->newPlayerY;
                 }
 
+                // check win condition
                 if (gameData->playerX == gameData->goalX && gameData->playerY == gameData->goalY) {
                     gameData->gameState = 1;
                 }
@@ -137,17 +147,22 @@ int main(int argc, char *argv[]) {
             flock(stateFd, LOCK_EX);
             gameData->gameState = readGameState(stateFd);
             if (gameData->gameState == 0) {
+                // get the most up to date map from the state file
                 readArray(stateFd, map, gameData);
                 
                 int snakeMove = 0;
+                // check that the snake can bite the player on this turn
                 snakeWin = checkLossSnake(gameData, map);
+                //if it can't bite the player, simply move it
                 if (snakeWin == 0) {
                     snakeMove = moveSnake(gameData, map, intValues);
                 }
                 else {
+                    //if it can bite the player, set game state to loss
                     gameData->gameState = 2;
                 }
 
+                // move the snake to its new position if the move is valid or if it can bite the player
                 if (snakeMove || snakeWin) {
                     updateCells(map, gameData->snakeX, gameData->snakeY, gameData->newSnakeX, gameData->newSnakeY, intValues->snake);
                     gameData->snakeX = gameData->newSnakeX;
@@ -159,6 +174,7 @@ int main(int argc, char *argv[]) {
                 printMap(map, gameData, symbols);
                 printInstructions();
 
+                // write new data to state file & unlock file
                 writeArray(stateFd, map, gameData);
                 writeGameState(stateFd, gameData->gameState);
             }
@@ -173,17 +189,21 @@ int main(int argc, char *argv[]) {
             flock(stateFd, LOCK_EX);
             gameData->gameState = readGameState(stateFd);
             if (gameData->gameState == 0) {
+                // get the most up to date map from the state file
                 readArray(stateFd, map, gameData);
                 
                 int wolfMove = 0;
+                // check that the wolf can bite the player on this turn
                 wolfWin = checkLossWolf(gameData, map);
+                // if it can't bite the player, simply move it
                 if (wolfWin == 0) {
                     wolfMove = moveWolf(gameData, map, intValues);
                 }
                 else {
+                    // if it can bite the player, set game state to loss
                     gameData->gameState = 2;
                 }
-
+                // move the wolf to its new position if the move is valid or if it can bite the player
                 if (wolfMove || wolfWin) {
                     updateCells(map, gameData->wolfX, gameData->wolfY, gameData->newWolfX, gameData->newWolfY, intValues->wolf);
                     gameData->wolfX = gameData->newWolfX;
@@ -195,6 +215,7 @@ int main(int argc, char *argv[]) {
                 printMap(map, gameData, symbols);
                 printInstructions();
 
+                // write new data to state file & unlock file
                 writeArray(stateFd, map, gameData);
                 writeGameState(stateFd, gameData->gameState);
             }
@@ -206,6 +227,7 @@ int main(int argc, char *argv[]) {
 
     stateFd = open("state.txt", O_RDONLY);
     flock(stateFd, LOCK_EX);
+    // if the game ends, ensure all entities have the up to date map and positions before printing final state
     readArray(stateFd, map, gameData);
     flock(stateFd, LOCK_UN);
         
@@ -217,7 +239,7 @@ int main(int argc, char *argv[]) {
         write(1, "\nYou have reached the goal.\n", 29);
     }
     else if (gameData->gameState == 2) {
-        
+        // check if snake or wolf was the cause of the player's death and print appropriate message
         if (wolfWin && gameData->newWolfX == gameData->playerX && gameData->newWolfY == gameData->playerY) {
             clearScreen();
             moveCursorToTop();
@@ -242,6 +264,7 @@ int main(int argc, char *argv[]) {
 
     int status;
 
+    //wait for all children processes to finish before freeing memory and exiting
     while (wait(&status) > 0);
 
     close(stateFd);
